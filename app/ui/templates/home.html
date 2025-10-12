@@ -1,0 +1,24 @@
+{% extends "layout.html" %}
+{% block content %}
+  <h1>MiniStore</h1>
+  <p class="center">Мини-магазин для тренировки API (FastAPI + SQLite). Всё самое простое: товары, заказы, остатки.</p>
+
+  <div class="grid" style="margin:20px 0;">
+    <div class="card">
+      <h3>Товары</h3>
+      <p>CRUD: <code>GET/POST /products</code>, <code>GET/PATCH/DELETE /products/{id}</code>.</p>
+      <p>Поля: <code>name</code>, <code>price_cents</code>, <code>stock</code>.</p>
+    </div>
+    <div class="card">
+      <h3>Заказы</h3>
+      <p>Создание: <code>POST /orders</code> с массивом позиций.</p>
+      <p>Чтение: <code>GET /orders</code>, <code>GET /orders/{id}</code>.</p>
+      <p>Статус: <code>PATCH /orders/{id}/status</code> → <code>new|paid|shipped|cancelled</code>.</p>
+    </div>
+    <div class="card">
+      <h3>Страницы</h3>
+      <p><a href="/contact">Форма обратной связи</a> — отправь заявку.</p>
+      <p><a href="/users">Пользователи</a> — список сохранённых заявок.</p>
+    </div>
+  </div>
+{% endblock %}

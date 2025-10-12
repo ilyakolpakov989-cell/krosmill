@@ -1,0 +1,185 @@
+{% extends "layout.html" %}
+{% block content %}
+  <style>
+    /* ===== Users page — стиль под основной сайт + движение ===== */
+    :root{
+      --c-accent-1:#98ecdb;
+      --c-accent-2:#4eadbc;
+      --c-ink:#0f172a;
+      --c-ink-soft:#2c3e50;
+      --c-border:#e9eef5;
+      --c-row:#ffffff;
+      --c-row-alt:#fafcfd;
+    }
+
+    /* Карточка со стеклянным ощущением и мягким «дыханием» */
+    .card{
+      background:rgba(255,255,255,.95);
+      border-radius:24px; padding:18px; color:var(--c-ink-soft);
+      box-shadow:0 8px 32px rgba(0,0,0,.10);
+      position:relative; overflow:hidden;
+      animation:float 12s ease-in-out infinite;
+    }
+    .card::before{
+      content:""; position:absolute; inset:-2px;
+      background:conic-gradient(from 180deg at 50% 50%, #98ecdb55, #4eadbc55, #98ecdb55);
+      filter:blur(14px); opacity:.35; pointer-events:none;
+    }
+    @keyframes float{ 0%,100%{transform:translateY(0)} 50%{transform:translateY(-3px)} }
+
+    /* Заголовок — лёгкое свечение при наведении */
+    h1{ transition:transform .25s ease, filter .25s ease; }
+    h1:hover{ transform:translateY(-1px); filter:drop-shadow(0 6px 14px rgba(152,236,219,.28)); }
+
+    /* Статус под заголовком: тот же текст, два состояния */
+    p.center{
+      display:inline-block; margin:.25rem auto 0; padding:.45rem .9rem; border-radius:999px;
+      background:linear-gradient(90deg,var(--c-accent-1),var(--c-accent-2)); color:var(--c-ink);
+      font-weight:500; letter-spacing:.01em; box-shadow:0 4px 14px rgba(0,0,0,.16);
+      position:relative; overflow:hidden;
+    }
+    p.center[data-muted="1"]{
+      background:rgba(255,255,255,.18); color:#fff; box-shadow:none; backdrop-filter:blur(6px);
+    }
+    p.center::after{
+      content:""; position:absolute; inset:0;
+      background:linear-gradient(120deg,transparent 0%,rgba(255,255,255,.45) 40%,transparent 70%);
+      transform:translateX(-120%); animation:shimmer 2.8s ease-in-out infinite;
+    }
+    p.center[data-muted="1"]::after{ display:none; }
+    @keyframes shimmer{ 0%{transform:translateX(-120%)} 60%,100%{transform:translateX(120%)} }
+
+    /* Область прокрутки таблицы со скролл-тенью */
+    .table-scroll{
+      position:relative; overflow:auto; border-radius:16px;
+      --shadow: radial-gradient(24px 20px at 50% 0, rgba(0,0,0,.10), transparent 70%),
+                radial-gradient(24px 20px at 50% 100%, rgba(0,0,0,.10), transparent 70%);
+      background:
+        linear-gradient(#0000,#0000) padding-box;
+    }
+    .table-scroll::before,
+    .table-scroll::after{
+      content:""; position:sticky; left:0; right:0; height:18px; display:block; z-index:2; pointer-events:none;
+    }
+    .table-scroll::before{ top:0; background:var(--shadow); }
+    .table-scroll::after{ bottom:0; background:var(--shadow); transform:rotate(180deg); }
+
+    /* Таблица — липкая шапка, «зебра», микроанимации */
+    .table{
+      width:100%; border-collapse:separate; border-spacing:0; min-width:720px;
+      font-size:.95rem;
+    }
+    .table thead th{
+      position:sticky; top:0; z-index:3;
+      text-align:left; padding:12px 14px;
+      font-weight:700; font-size:.82rem; letter-spacing:.04em; text-transform:uppercase;
+      border-bottom:1px solid var(--c-border); color:var(--c-ink);
+      background:linear-gradient(90deg,rgba(152,236,219,.92),rgba(78,173,188,.92));
+      backdrop-filter:blur(6px);
+    }
+
+    .table tbody tr{
+      background:var(--c-row);
+      transition:transform .18s ease, box-shadow .18s ease, background .18s ease, opacity .45s ease;
+      animation:rowIn .55s ease both;
+      animation-delay:var(--delay, 0s);
+    }
+    .table tbody tr:nth-child(odd){ background:linear-gradient(0deg,var(--c-row-alt),#ffffff); }
+    .table tbody tr:hover{
+      transform:translateY(-1px);
+      box-shadow:0 8px 20px rgba(0,0,0,.06);
+      background:#f7fbfd;
+    }
+    @keyframes rowIn{ from{ opacity:0; transform:translateY(8px) } to{ opacity:1; transform:translateY(0) } }
+
+    .table td{
+      padding:12px 14px; border-top:1px solid #eef2f7; vertical-align:top;
+    }
+
+    /* Email-ссылки */
+    .table a{ color:#0b7285; text-decoration:none; border-bottom:1px dotted rgba(11,114,133,.35);
+              transition:border-color .2s ease, color .2s ease; }
+    .table a:hover{ color:#085a68; border-bottom-color:transparent; }
+
+    /* Сообщение — многострочный clamp с совместимостью */
+    .table td .msg{
+      display:-webkit-box;               /* для старых WebKit */
+      -webkit-box-orient:vertical;
+      overflow:hidden; max-width:560px;
+
+      /* стандарт + префикс — правильный порядок */
+      line-clamp:2;                      /* none | <integer> */
+      -webkit-line-clamp:2;
+    }
+    .table tbody tr:hover td .msg{
+      line-clamp:12;
+      -webkit-line-clamp:12;
+    }
+
+    /* Пустое состояние */
+    .table tbody tr.empty td{
+      text-align:center; padding:22px 14px; color:#667085; background:rgba(102,112,133,.06);
+      border-radius:12px; animation:emptyPulse 2.6s ease-in-out infinite;
+    }
+    @keyframes emptyPulse{
+      0%,100%{ box-shadow:0 0 0 0 rgba(152,236,219,.0) }
+      50%{ box-shadow:0 0 0 8px rgba(152,236,219,.12) }
+    }
+
+    /* Мобильные поправки */
+    @media (max-width: 640px){
+      .table{ min-width:600px; font-size:.92rem; }
+      .table td .msg{ max-width:440px; }
+    }
+
+    /* Доступность: отключение анимаций */
+    @media (prefers-reduced-motion: reduce){
+      *{ animation:none !important; transition:none !important; }
+    }
+  </style>
+
+  <h1>Пользователи</h1>
+
+  {# Безопасно читаем параметр ?saved, если request доступен в шаблоне #}
+  {% set _saved = request.query_params.get('saved') if request is defined and request.query_params is defined else None %}
+  <p class="center" data-muted="{{ 0 if _saved else 1 }}">
+    {% if _saved %}Заявка успешно сохранена.{% else %}Здесь отображаются заявки из формы.{% endif %}
+  </p>
+
+  <div class="card" style="margin-top:18px;">
+    <div class="table-scroll" role="region" aria-label="Таблица заявок" tabindex="0">
+      <table class="table">
+        <thead>
+          <tr>
+            <th style="text-align:left; padding:12px 14px;">ID</th>
+            <th style="text-align:left; padding:12px 14px;">Имя</th>
+            <th style="text-align:left; padding:12px 14px;">Email</th>
+            <th style="text-align:left; padding:12px 14px;">Сообщение</th>
+            <th style="text-align:left; padding:12px 14px;">Когда</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for e in entries %}
+            <tr style="--delay: {{ (loop.index0 * 60) | int }}ms;">
+              <td style="padding:12px 14px;">{{ e.id }}</td>
+              <td style="padding:12px 14px;">{{ e.name }}</td>
+              <td style="padding:12px 14px;">
+                {% if e.email %}
+                  <a href="mailto:{{ e.email }}">{{ e.email }}</a>
+                {% else %}—{% endif %}
+              </td>
+              <td style="padding:12px 14px;">
+                <div class="msg">{{ e.message }}</div>
+              </td>
+              <td style="padding:12px 14px;">{{ e.created_at }}</td>
+            </tr>
+          {% else %}
+            <tr class="empty">
+              <td style="padding:12px 14px;" colspan="5">Пока нет заявок</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endblock %}
